@@ -352,6 +352,21 @@ isContrΣ {A = A} {B = B} (a , p) q =
 isContrΣ' : (ca : isContr A) → isContr (B (fst ca)) → isContr (Σ A B)
 isContrΣ' ca cb = isContrΣ ca (λ x → subst _ (snd ca x) cb)
 
+-- Unique existence composes. First find the unique x satisfying P,
+-- then the unique y related to x by Q. In the composite predicate
+-- the intermediate x is part of the evidence for y.
+--
+-- isContrΣ gives ((x , p) , y , q) in order of construction.
+-- Put the result first to obtain (y , x , p , q).
+∃!-compose : {X : Type ℓ} {Y : Type ℓ'} {P : X → Type ℓ''} {Q : X → Y → Type ℓ'''}
+  → (∃![ x ∈ X ] P x)
+  → ((w : Σ X P) → ∃![ y ∈ Y ] Q (fst w) y)
+  → ∃![ y ∈ Y ] Σ[ x ∈ X ] P x × Q x y
+∃!-compose first second =
+  isContrRetract (λ { (y , x , p , q) → (x , p) , y , q })
+    (λ { ((x , p) , y , q) → y , x , p , q }) (λ _ → refl)
+    (isContrΣ first second)
+
 section-Σ≡Prop
   : (pB : (x : A) → isProp (B x)) {u v : Σ A B}
   → section (Σ≡Prop pB {u} {v}) (cong fst)
