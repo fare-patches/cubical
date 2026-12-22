@@ -11,6 +11,7 @@ open import Cubical.Categories.Category
 open import Cubical.Categories.Functor.Base
 open import Cubical.Categories.Functor.Path
 open import Cubical.Categories.Functor.Properties
+open import Cubical.Categories.Instances.Induced using (module Induced)
 open import Cubical.Categories.Span.Base
 import Cubical.WildCat.Base as W
 
@@ -36,6 +37,21 @@ record SpanMap {A : Category ℓA ℓA'} {B : Category ℓB ℓB'}
     leg₂ : T .right ∘F map ≡ S .right
 
 open SpanMap
+
+-- Changing the objects of the apex along p induces a span over the
+-- same endpoints. The canonical map is fully faithful on apices even
+-- when p names one object several times. Both leg triangles commute
+-- by definition. See Saunders Mac Lane, Categories for the Working
+-- Mathematician (1998), XII.7, for maps of spans.
+module InducedSpan {ℓX} (S : Span A B ℓS ℓS') {X : Type ℓX}
+                   (p : X → Category.ob (S .apex)) where
+  open Induced (S .apex) p public
+
+  inducedSpan : Span A B ℓX ℓS'
+  inducedSpan = span induced (S .left ∘F include) (S .right ∘F include)
+
+  includeSpan : SpanMap inducedSpan S
+  includeSpan = spanMap include refl refl
 
 SpanIso→SpanMap : {S : Span A B ℓS ℓS'} {T : Span A B ℓT ℓT'} →
   SpanIso S T → SpanMap S T
