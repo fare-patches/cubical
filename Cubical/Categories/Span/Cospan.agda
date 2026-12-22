@@ -7,6 +7,8 @@
 
   We keep the cocone as data. No pushouts in M are required and
   no associativity of this operation on spans is assumed.
+  PullbackToCospan compares ordinary span composition with this
+  construction by a span map fully faithful on the apices.
 
   Daniel Cicala, Rewriting Structured Cospans: A Syntax for Open
   Systems (2019), proof of Theorem 8, uses the diagonal to present
@@ -16,7 +18,11 @@ module Cubical.Categories.Span.Cospan where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Foundations.Isomorphism
-open import Cubical.Foundations.HLevels using (isSet×)
+open import Cubical.Foundations.HLevels using
+  (isSet×; isSetΣ; isSet→SquareP; isOfHLevelPathP'; isOfHLevelRetractFromIso)
+open import Cubical.Functions.Embedding using (isEmbedding)
+open import Cubical.Categories.Isomorphism using (pathToIso-Comm; pathToIso-Square)
+open import Cubical.Categories.Span.Map using (SpanMap; spanMap)
 open import Cubical.Data.Sigma
 open import Cubical.Categories.Category
 open import Cubical.Categories.Functor.Base
@@ -113,3 +119,98 @@ module CospanMaps (M : Category ℓM ℓM') where
     (p : Hom[ a , b ]) (q : Hom[ x , y ]) →
     Iso (Cell (conjoint u) (conjoint v) p q) (u ⋆ p ≡ q ⋆ v)
   conjointConjoint u v p q = compIso (flipCell u id v p q) (companionCompanion u v q p)
+
+-- Compare the path pullback of F and G with (F × G ↓ Δ).
+-- Send a path F s ≡ G t to the cospan F s → G t ← G t whose
+-- left leg is transport of the identity and whose right leg is
+-- the identity. A map of such cospans is determined by its feet.
+-- Its remaining square says exactly that the two arrows agree
+-- over the paths in the pullback. No univalence is required.
+module PullbackToCospan {A : Category ℓA ℓA'} {M : Category ℓM ℓM'} {C : Category ℓC ℓC'}
+                        (S : Span A M ℓS ℓS') (T : Span M C ℓT ℓT') where
+  open Functor
+  private
+    module P = Category (composeSpan S T .apex)
+    module K = Category (composeViaCospan S T .apex)
+    module M = Category M
+    open CospanMaps M
+    open Category M using (_⋆_)
+    F = S .right
+    G = T .left
+    at : ∀ {a b} → a ≡ b → M [ a , b ]
+    at = pathToMorphism {C = M}
+
+  point : P.ob → K.ob
+  point ((s , t) , p) = ((s , t) , G ⟅ t ⟆) , companion (at p) .snd
+
+  private
+    square : (x y : P.ob) (f : (S .apex) [ x .fst .fst , y .fst .fst ])
+      (g : (T .apex) [ x .fst .snd , y .fst .snd ]) →
+      Iso (Cell (companion (at (x .snd))) (companion (at (y .snd)))
+                (F .F-hom f) (G .F-hom g))
+          (at (x .snd) ⋆ G .F-hom g ≡ F .F-hom f ⋆ at (y .snd))
+    square x y f g = companionCompanion (at (x .snd)) (at (y .snd))
+      (F .F-hom f) (G .F-hom g)
+
+    send : ∀ {x y} → P.Hom[ x , y ] → K.Hom[ point x , point y ]
+    send {x} {y} ((f , g) , h) = ((f , g) , c .fst) , c .snd
+      where
+      c = Iso.inv (square x y f g) (sym (pathToIso-Comm {C = M} (x .snd) (y .snd)
+        (F .F-hom f) (G .F-hom g) h))
+
+  -- The inverse on homs retains both arrows definitionally.
+  restrictHom : ∀ {x y} → K.Hom[ point x , point y ] → P.Hom[ x , y ]
+  restrictHom {x} {y} (((f , g) , m) , e) = (f , g) ,
+    pathToIso-Square {C = M} (x .snd) (y .snd) (F .F-hom f)
+      (G .F-hom g) (sym (Iso.fun (square x y f g) (m , e)))
+
+  private
+    -- The arrows at the feet determine the map of vertices.
+    same : {x y : P.ob} {h k : K.Hom[ point x , point y ]} →
+      h .fst .fst ≡ k .fst .fst → h ≡ k
+    same {x} {y} {h} {k} p i =
+      let c = isProp→PathP
+            (λ j → isOfHLevelRetractFromIso 1 (square x y (p j .fst) (p j .snd))
+              (M.isSetHom _ _))
+            (h .fst .snd , h .snd) (k .fst .snd , k .snd) i
+      in (p i , c .fst) , c .snd
+
+  inclusion : Functor (composeSpan S T .apex) (composeViaCospan S T .apex)
+  inclusion .F-ob = point
+  inclusion .F-hom = send
+  inclusion .F-id = same refl
+  inclusion .F-seq f g = same refl
+
+  fullyFaithful : isFullyFaithful inclusion
+  fullyFaithful x y = isoToIsEquiv (iso send restrictHom (λ h → same refl)
+    (λ h → Σ≡Prop (λ _ → isOfHLevelPathP' 1 M.isSetHom _ _) refl))
+
+  -- Both outside projections are unchanged.
+  includeSpan : SpanMap (composeSpan S T) (composeViaCospan S T)
+  includeSpan = spanMap inclusion (Functor≡ (λ _ → refl) (λ _ → refl))
+    (Functor≡ (λ _ → refl) (λ _ → refl))
+
+  -- If M has a set of objects, the map on objects is an embedding.
+  -- The object types of the two apices may have higher paths.
+  pointEmbedding : isSet M.ob → isEmbedding point
+  pointEmbedding setM x y = isoToIsEquiv (iso (cong point) back pointSection pointRetract)
+    where
+    back : point x ≡ point y → x ≡ y
+    back e = Σ≡Prop (λ _ → setM _ _) (λ i → e i .fst .fst)
+
+    -- Over fixed feet the type of cospans is a set, so the paths
+    -- of vertices and legs over the same paths of feet agree.
+    pointSection : ∀ e → cong point (back e) ≡ e
+    pointSection e i j = ((e j .fst .fst , c i j .fst) , c i j .snd)
+      where
+      c = isSet→SquareP
+        {A = λ _ k → Cospan (F ⟅ e k .fst .fst .fst ⟆) (G ⟅ e k .fst .fst .snd ⟆)}
+        (λ _ _ → isSetΣ setM (λ _ → isSet× M.isSetHom M.isSetHom))
+        (λ k → point (back e k) .fst .snd , point (back e k) .snd)
+        (λ k → e k .fst .snd , e k .snd) refl refl
+
+    pointRetract : ∀ e → back (cong point e) ≡ e
+    pointRetract e i j = e j .fst , isSet→SquareP
+      {A = λ _ k → F .F-ob (e k .fst .fst) ≡ G .F-ob (e k .fst .snd)}
+      (λ _ _ → isProp→isSet (setM _ _))
+      (λ k → back (cong point e) k .snd) (λ k → e k .snd) refl refl i j
