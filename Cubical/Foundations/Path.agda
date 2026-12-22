@@ -126,6 +126,23 @@ compPathr-isEquiv p = isoToIsEquiv (iso (_∙ p) (_∙ sym p) (compPathr-cancel 
 compPathrEquiv : {x y z : A} (p : y ≡ z) → (x ≡ y) ≃ (x ≡ z)
 compPathrEquiv p = (_∙ p) , compPathr-isEquiv p
 
+-- Given sections along the bottom and right edges of a square of types
+-- that agree at their common vertex, construct a section along the diagonal.
+--
+-- For instance, let p : a ≡ b and q : c ≡ d be paths of objects in C
+-- and put P i j = Hom C (p i) (q j). To compare f : a → c with h : b → d,
+-- one can first vary the domain to obtain g : b → c, then vary the
+-- codomain to reach h. The result lies over i ↦ (p i , q i) by definition,
+-- so it gives a path of arrows over the prescribed pair of object paths
+-- without transporting along an equality of paths.
+compPathP-diagonal : (P : I → I → Type ℓ)
+  {x : P i0 i0} {y : P i1 i0} {z : P i1 i1}
+  → PathP (λ i → P i i0) x y → PathP (λ j → P i1 j) y z
+  → PathP (λ i → P i i) x z
+compPathP-diagonal P {y = y} s t i =
+  comp (λ k → P (i ∨ ~ k) (i ∧ k))
+       (λ k → λ { (i = i0) → s (~ k) ; (i = i1) → t k }) y
+
 -- Variations of isProp→isSet for PathP
 isProp→SquareP : ∀ {B : I → I → Type ℓ} → ((i j : I) → isProp (B i j))
              → {a : B i0 i0} {b : B i0 i1} {c : B i1 i0} {d : B i1 i1}
