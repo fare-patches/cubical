@@ -11,7 +11,7 @@ open import Cubical.Categories.Category
 open import Cubical.Categories.Functor.Base
 open import Cubical.Categories.Functor.Path
 open import Cubical.Categories.Functor.Properties
-open import Cubical.Categories.Instances.Induced using (module Induced)
+open import Cubical.Categories.Instances.ChangeOfObjects
 open import Cubical.Categories.Span.Base
 import Cubical.WildCat.Base as W
 
@@ -45,7 +45,9 @@ open SpanMap
 -- Mathematician (1998), XII.7, for maps of spans.
 module InducedSpan {ℓX} (S : Span A B ℓS ℓS') {X : Type ℓX}
                    (p : X → Category.ob (S .apex)) where
-  open Induced (S .apex) p public
+  induced = ChangeOfObjects (S .apex) p
+  include = π (S .apex) p
+  includeFullyFaithful = isFullyFaithfulπ (S .apex) p
 
   inducedSpan : Span A B ℓX ℓS'
   inducedSpan = span induced (S .left ∘F include) (S .right ∘F include)

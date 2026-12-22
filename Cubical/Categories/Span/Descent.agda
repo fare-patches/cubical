@@ -20,7 +20,7 @@ open import Cubical.Data.Sigma
 import Cubical.HITs.PropositionalTruncation as PT
 open import Cubical.Categories.Category
 open import Cubical.Categories.Functor.Base
-open import Cubical.Categories.Instances.Induced
+open import Cubical.Categories.Instances.FullImage
 open import Cubical.Categories.Span.Base
 open import Cubical.Categories.Span.Relation.Base using (isLocallyLeftUnique)
 
@@ -32,7 +32,7 @@ module _ {ℓA ℓA' ℓB ℓB' ℓS ℓS'}
   private
     module L = Functor left
     module R = Functor right
-    open FactorThroughImage right
+    fullImage = FullImage right
 
   -- Necessity uses neither fullness nor functoriality of the proposed maps.
   factor→locallyLeftUnique :
@@ -74,7 +74,7 @@ module _ {ℓA ℓA' ℓB ℓB' ℓS ℓS'}
           (sym (computes v) ∙ cong (descendHom {y} {z}) q) })
       (full x y f) (full y z g)
 
-    factor : descend ∘F project ≡ left
+    factor : descend ∘F ToFullImage right ≡ left
     factor = Functor≡ (λ _ → refl) computes
 
     unique : ∀ {x y} (k : fullImage [ x , y ] → A [ L.F-ob x , L.F-ob y ]) →

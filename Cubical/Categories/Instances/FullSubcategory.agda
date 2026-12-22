@@ -12,7 +12,7 @@ open import Cubical.Functions.Embedding
 open import Cubical.Data.Sigma
 
 open import Cubical.Categories.Category renaming (isIso to isCatIso)
-open import Cubical.Categories.Instances.Induced using (module Induced)
+open import Cubical.Categories.Instances.ChangeOfObjects
 open import Cubical.Categories.Isomorphism
 open import Cubical.Categories.Functor renaming (𝟙⟨_⟩ to funcId)
 open import Cubical.Categories.NaturalTransformation
@@ -30,16 +30,18 @@ module _ (C : Category ℓC ℓC') (P : Category.ob C → Type ℓP) where
   open Category
   open Functor
 
-  private module Sub = Induced C {X = Σ[ x ∈ C.ob ] P x} fst
+  private
+    forget : (Σ[ x ∈ C.ob ] P x) → C.ob
+    forget = fst
 
   FullSubcategory : Category (ℓ-max ℓC ℓP) ℓC'
-  FullSubcategory = Sub.induced
+  FullSubcategory = ChangeOfObjects C forget
 
   FullInclusion : Functor FullSubcategory C
-  FullInclusion = Sub.include
+  FullInclusion = π C forget
 
   isFullyFaithfulIncl : isFullyFaithful FullInclusion
-  isFullyFaithfulIncl = Sub.includeFullyFaithful
+  isFullyFaithfulIncl = isFullyFaithfulπ C forget
 
   module _ (x y : FullSubcategory .ob) where
 
