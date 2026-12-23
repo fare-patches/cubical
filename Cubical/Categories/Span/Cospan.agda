@@ -120,6 +120,27 @@ module CospanMaps (M : Category ℓM ℓM') where
     Iso (Cell (conjoint u) (conjoint v) p q) (u ⋆ p ≡ q ⋆ v)
   conjointConjoint u v p q = compIso (flipCell u id v p q) (companionCompanion u v q p)
 
+  -- Complete a span x ← a → b to a commuting square by choosing
+  -- a cospan x → y ← b. The family Q restricts its right leg.
+  -- We retain the chosen completion and impose no universal property.
+  -- The same square describes a cell between the companions of the
+  -- two horizontal arrows (Niefield, cited above).
+  module _ {ℓQ} (Q : ∀ {u v} → Hom[ u , v ] → Type ℓQ) where
+    Residual : ∀ {a x b} → Hom[ a , x ] → Hom[ a , b ] → Type (ℓ-max ℓM (ℓ-max ℓM' ℓQ))
+    Residual {a} {x} {b} p f =
+      Σ[ y ∈ ob ] Σ[ g ∈ Hom[ x , y ] ] Σ[ q ∈ Hom[ b , y ] ]
+        Q q × (p ⋆ g ≡ f ⋆ q)
+
+    residualId : (∀ {u} → Q (id {u})) → (f : Hom[ a , b ]) → Residual id f
+    residualId ids f = _ , f , id , ids , ⋆IdL f ∙ sym (⋆IdR f)
+
+    residualFromCells : (p : Hom[ a , x ]) (f : Hom[ a , b ]) →
+      Iso (Σ[ y ∈ ob ] Σ[ g ∈ Hom[ x , y ] ] Σ[ q ∈ Hom[ b , y ] ]
+             Q q × Cell (companion p) (companion q) f g)
+          (Residual p f)
+    residualFromCells p f = Σ-cong-iso-snd λ y → Σ-cong-iso-snd λ g →
+      Σ-cong-iso-snd λ q → Σ-cong-iso-snd λ _ → companionCompanion p q f g
+
 -- Compare the path pullback of F and G with (F × G ↓ Δ).
 -- Send a path F s ≡ G t to the cospan F s → G t ← G t whose
 -- left leg is transport of the identity and whose right leg is
