@@ -5,8 +5,8 @@
   cocone F s → z ← G t. A morphism is a pair of arrows in S and T
   together with a map of vertices making both squares commute.
 
-  We keep the cocone as data. No pushouts in M are required and
-  no associativity of this operation on spans is assumed.
+  We keep the cocone as data. No pushouts in M are required.
+  CospanAssoc proves associativity up to isomorphism of spans.
   PullbackToCospan compares ordinary span composition with this
   construction by a span map fully faithful on the apices.
 
@@ -235,3 +235,57 @@ module PullbackToCospan {A : Category ℓA ℓA'} {M : Category ℓM ℓM'} {C :
       {A = λ _ k → F .F-ob (e k .fst .fst) ≡ G .F-ob (e k .fst .snd)}
       (λ _ _ → isProp→isSet (setM _ _))
       (λ k → back (cong point e) k .snd) (λ k → e k .snd) refl refl i j
+
+-- The two cocones lie in M and N respectively. Neither
+-- depends on the vertex of the other, so we can exchange the
+-- order in which the iterated comma categories introduce them.
+module CospanAssoc {ℓN ℓN' ℓU ℓU' : Level}
+  {A : Category ℓA ℓA'} {M : Category ℓM ℓM'}
+  {N : Category ℓN ℓN'} {C : Category ℓC ℓC'}
+  (S : Span A M ℓS ℓS') (T : Span M N ℓT ℓT') (U : Span N C ℓU ℓU') where
+  open Functor
+  private
+    lhs = composeViaCospan (composeViaCospan S T) U
+    rhs = composeViaCospan S (composeViaCospan T U)
+
+    -- Commutativity of both squares is an equality in a product of hom-sets.
+    -- Once their sides agree, the evidence of commutation agrees too.
+    square : {ℓ ℓ′ : Level} (D : Category ℓ ℓ′) → ∀ {a b c d}
+      {f g : D [ a , b ] × D [ c , d ]} → isProp (f ≡ g)
+    square D = isSet× (Category.isSetHom D) (Category.isSetHom D) _ _
+
+  -- Keep the three apex objects and both cocones. On morphisms
+  -- move each pair of commuting squares with its vertex map.
+  regroup : Functor (lhs .apex) (rhs .apex)
+  regroup .F-ob ((((((u , v) , m) , p) , l) , n) , q) =
+    ((u , (((v , l) , n) , q)) , m) , p
+  regroup .F-hom ((((((f , g) , i) , s) , h) , j) , t) =
+    ((f , (((g , h) , j) , t)) , i) , s
+  regroup .F-id = ΣPathP
+    (ΣPathP (ΣPathP (refl , ΣPathP (refl , isProp→PathP (λ _ → square N) _ _)) , refl) ,
+     isProp→PathP (λ _ → square M) _ _)
+  regroup .F-seq _ _ = ΣPathP
+    (ΣPathP (ΣPathP (refl , ΣPathP (refl , isProp→PathP (λ _ → square N) _ _)) , refl) ,
+     isProp→PathP (λ _ → square M) _ _)
+
+  -- Regroup the first two spans.
+  undo : Functor (rhs .apex) (lhs .apex)
+  undo .F-ob (((u , (((v , l) , n) , q)) , m) , p) =
+    (((((u , v) , m) , p) , l) , n) , q
+  undo .F-hom (((f , (((g , h) , j) , t)) , i) , s) =
+    (((((f , g) , i) , s) , h) , j) , t
+  undo .F-id = ΣPathP
+    (ΣPathP (ΣPathP (ΣPathP (refl , isProp→PathP (λ _ → square M) _ _) , refl) , refl) ,
+     isProp→PathP (λ _ → square N) _ _)
+  undo .F-seq _ _ = ΣPathP
+    (ΣPathP (ΣPathP (ΣPathP (refl , isProp→PathP (λ _ → square M) _ _) , refl) , refl) ,
+     isProp→PathP (λ _ → square N) _ _)
+
+  -- The inverse functors commute with both outer legs.
+  assoc : SpanIso lhs rhs
+  -- Repacking twice restores every field, including the squares.
+  assoc = spanIso regroup undo
+    (Functor≡ (λ _ → refl) (λ _ → refl))
+    (Functor≡ (λ _ → refl) (λ _ → refl))
+    (Functor≡ (λ _ → refl) (λ _ → refl))
+    (Functor≡ (λ _ → refl) (λ _ → refl))
