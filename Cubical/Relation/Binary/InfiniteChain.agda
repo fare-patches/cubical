@@ -19,7 +19,6 @@ open import Cubical.Data.Sigma
 
 module _ {a b} {X : Type a} (R : X → X → Type b) (x : X) where
   record Chain : Type (ℓ-max a b) where
-    no-eta-equality
     field
       state : ℕ → X
       initial : x ≡ state zero
